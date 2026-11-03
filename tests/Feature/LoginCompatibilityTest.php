@@ -18,6 +18,7 @@ class LoginCompatibilityTest extends TestCase
             'email' => 'userlama@gin.co.id',
             'password' => 'Raharasia12',
             'role' => 'pemimpin',
+            'email_verified_at' => now(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);

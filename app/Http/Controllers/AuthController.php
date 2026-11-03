@@ -12,7 +12,11 @@ class AuthController extends Controller
     public function showLogin()
     {
         if (Auth::check()) {
-            return redirect($this->homeUrl(Auth::user()));
+            if (! Auth::user()->hasVerifiedEmail()) {
+                return redirect()->route('verification.notice');
+            }
+
+            return redirect(Auth::user()->homeUrl());
         }
 
         return view('auth.login');
@@ -34,13 +38,21 @@ class AuthController extends Controller
                 Auth::login($user, $request->boolean('remember'));
                 $request->session()->regenerate();
 
-                return redirect($this->homeUrl(Auth::user()));
+                if (! Auth::user()->hasVerifiedEmail()) {
+                return redirect()->route('verification.notice');
+            }
+
+            return redirect(Auth::user()->homeUrl());
             }
 
             if (Auth::attempt($credentials, $request->boolean('remember'))) {
                 $request->session()->regenerate();
 
-                return redirect($this->homeUrl(Auth::user()));
+                if (! Auth::user()->hasVerifiedEmail()) {
+                return redirect()->route('verification.notice');
+            }
+
+            return redirect(Auth::user()->homeUrl());
             }
         }
 
@@ -50,7 +62,11 @@ class AuthController extends Controller
     public function showRegister()
     {
         if (Auth::check()) {
-            return redirect($this->homeUrl(Auth::user()));
+            if (! Auth::user()->hasVerifiedEmail()) {
+                return redirect()->route('verification.notice');
+            }
+
+            return redirect(Auth::user()->homeUrl());
         }
 
         return view('auth.register');
@@ -74,7 +90,9 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect($this->homeUrl($user));
+        event(new \Illuminate\Auth\Events\Registered($user));
+
+        return redirect()->route('verification.notice');
     }
 
     public function logout(Request $request)

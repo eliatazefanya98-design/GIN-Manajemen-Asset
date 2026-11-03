@@ -10,6 +10,12 @@
         <p>Masukkan kredensial resmi Anda untuk mengakses sistem manajemen inventaris aset perusahaan.</p>
     </div>
 
+    @if(session('status'))
+        <div class="alert alert-success" style="background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:12px 14px; border-radius:8px; margin-bottom:18px; font-size:13.5px; line-height:1.4;">
+            ✓ {{ session('status') }}
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('login.store') }}" class="auth-form">
         @csrf
         <label for="email">Email korporat <em>*</em></label>

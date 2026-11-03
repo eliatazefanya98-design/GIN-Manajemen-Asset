@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     public const ROLES = [
         'admin' => 'Admin',
@@ -74,5 +74,15 @@ class User extends Authenticatable
     public function aiChatMessages(): HasMany
     {
         return $this->hasMany(AiChatMessage::class);
+    }
+
+    public function homeUrl(): string
+    {
+        return match ($this->role) {
+            'admin' => route('dashboard'),
+            'staff' => route('assets.index'),
+            'peminjam' => route('loans.index'),
+            default => route('dashboard'),
+        };
     }
 }

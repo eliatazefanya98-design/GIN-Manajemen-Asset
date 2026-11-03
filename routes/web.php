@@ -17,6 +17,7 @@ use App\Http\Controllers\TransferController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\EmailVerificationController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -29,7 +30,29 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->name('register.store');
 });
 
-Route::middleware(['auth', 'role:admin'])->group(function () {
+// Verifikasi Email
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+});
+
+Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('verification.verify');
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+});
+
+Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::put('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.role.update');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
@@ -40,7 +63,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('vendors', VendorController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
 });
 
-Route::middleware(['auth', 'role:admin,staff'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:admin,staff'])->group(function () {
     Route::resource('assets', AssetController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
     Route::resource('maintenance-records', MaintenanceRecordController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
     Route::get('/transfers', [TransferController::class, 'index'])->name('transfers.index');
@@ -49,40 +72,33 @@ Route::middleware(['auth', 'role:admin,staff'])->group(function () {
     Route::get('/transfers/{transfer}', [TransferController::class, 'show'])->name('transfers.show');
 });
 
-Route::middleware(['auth', 'role:admin,staff,peminjam'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:admin,staff,peminjam'])->group(function () {
     Route::get('/borrowings', [LoanController::class, 'index'])->name('loans.index');
     Route::get('/borrowings/history', [LoanController::class, 'history'])->name('loans.history');
 });
 
-Route::middleware(['auth', 'role:peminjam'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:peminjam'])->group(function () {
     Route::get('/borrowings/create/{asset}', [LoanController::class, 'create'])->name('loans.create');
     Route::post('/borrowings', [LoanController::class, 'store'])->name('loans.store');
     Route::put('/borrowings/{loan}/return', [LoanController::class, 'returnAsset'])->name('loans.return');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
-    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
-});
-
-Route::middleware(['auth', 'role:admin,staff'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:admin,staff'])->group(function () {
     Route::resource('categories', CategoryController::class)->only(['index', 'show']);
     Route::resource('locations', LocationController::class)->only(['index', 'show']);
     Route::resource('vendors', VendorController::class)->only(['index', 'show']);
 });
 
-Route::middleware(['auth', 'role:admin,staff,pimpinan,peminjam'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:admin,staff,pimpinan,peminjam'])->group(function () {
     Route::resource('assets', AssetController::class)->only(['index', 'show']);
 });
 
-Route::middleware(['auth', 'role:admin,staff,pimpinan'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:admin,staff,pimpinan'])->group(function () {
     Route::resource('maintenance-records', MaintenanceRecordController::class)->only(['index', 'show']);
     Route::resource('asset-histories', AssetHistoryController::class)->only(['index', 'show']);
 });
 
-Route::middleware(['auth', 'role:admin,pimpinan'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:admin,pimpinan'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard.index');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/approvals', [TransferController::class, 'approvalIndex'])->name('approvals.index');
@@ -93,11 +109,11 @@ Route::middleware(['auth', 'role:admin,pimpinan'])->group(function () {
     Route::get('/reports/export/{format}', [ReportController::class, 'export'])->name('reports.export');
 });
 
-Route::middleware(['auth', 'role:admin'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
 });
 
-Route::middleware(['auth', 'role:admin,staff,pimpinan'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:admin,staff,pimpinan'])->group(function () {
     Route::get('/ai', [AiController::class, 'index'])->name('ai.index');
     Route::post('/ai/chat', [AiController::class, 'chat'])->name('ai.chat');
     Route::post('/ai/clear', [AiController::class, 'clear'])->name('ai.clear');

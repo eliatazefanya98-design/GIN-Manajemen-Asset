@@ -33,7 +33,7 @@ class RoleManagementTest extends TestCase
             'email' => 'borrower@example.test',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-        ])->assertRedirect(route('loans.index'));
+        ])->assertRedirect(route('verification.notice'));
 
         $this->assertDatabaseHas('users', [
             'email' => 'borrower@example.test',

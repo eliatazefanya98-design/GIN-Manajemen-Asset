@@ -20,11 +20,12 @@ class DatabaseSeeder extends Seeder
     {
         // 1. Akun Pengguna Bawaan
         $admin = User::firstOrCreate(
-            ['email' => 'admin@gin.co.id'],
+            ['email' => 'lalilolala12@gmail.com'],
             [
                 'name' => 'Administrator',
                 'password' => Hash::make('password'),
                 'role' => 'admin',
+                'email_verified_at' => now(),
             ]
         );
   
@@ -34,6 +35,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Staff Operasional',
                 'password' => Hash::make('password'),
                 'role' => 'staff',
+                'email_verified_at' => now(),
             ]
         );
 
@@ -43,6 +45,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Pimpinan',
                 'password' => Hash::make('password'),
                 'role' => 'pimpinan',
+                'email_verified_at' => now(),
             ]
         );
 
@@ -52,6 +55,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Peminjam Aset',
                 'password' => Hash::make('password'),
                 'role' => 'peminjam',
+                'email_verified_at' => now(),
             ]
         );
 
