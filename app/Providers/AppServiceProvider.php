@@ -5,6 +5,9 @@ namespace App\Providers;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -22,6 +25,22 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Pastikan URL verifikasi menggunakan host dan port aktif dari request pengguna
+        VerifyEmail::createUrlUsing(function ($notifiable) {
+            if (request()->hasHeader('host')) {
+                URL::forceRootUrl(request()->schemeAndHttpHost());
+            }
+
+            return URL::temporarySignedRoute(
+                'verification.verify',
+                Carbon::now()->addMinutes(Config::get('auth.verification.expire', 60)),
+                [
+                    'id' => $notifiable->getKey(),
+                    'hash' => sha1($notifiable->getEmailForVerification()),
+                ]
+            );
+        });
+
         // Kustomisasi Email Verifikasi Pendaftaran Akun
         VerifyEmail::toMailUsing(function ($notifiable, $url) {
             return (new MailMessage)
@@ -37,6 +56,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Kustomisasi Email Atur Ulang Kata Sandi (Reset Password)
         ResetPassword::toMailUsing(function ($notifiable, $token) {
+            if (request()->hasHeader('host')) {
+                URL::forceRootUrl(request()->schemeAndHttpHost());
+            }
+
             $url = route('password.reset', [
                 'token' => $token,
                 'email' => $notifiable->getEmailForVerification(),
