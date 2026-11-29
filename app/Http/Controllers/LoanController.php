@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\AssetHistory;
 use App\Models\AssetLoan;
+use App\Services\UserActivityService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -82,6 +83,15 @@ class LoanController extends Controller
                 'tanggal' => now(),
             ]);
 
+            // Catat aktivitas pengguna untuk notifikasi Admin
+            $user = Auth::user();
+            UserActivityService::log(
+                $user,
+                'loan_request',
+                'Pengajuan Peminjaman',
+                "Peminjam {$user->name} mengajukan peminjaman aset {$asset->nama_asset} ({$asset->kode_asset}) untuk keperluan: {$validated['keperluan']}."
+            );
+
             return $loan;
         });
 
@@ -128,6 +138,15 @@ class LoanController extends Controller
                 'deskripsi' => 'Aset dikembalikan dengan kondisi ' . $validated['kondisi_sesudah'] . '. ' . ($validated['catatan'] ?? ''),
                 'tanggal' => now(),
             ]);
+
+            // Catat aktivitas pengguna untuk notifikasi Admin
+            $user = Auth::user();
+            UserActivityService::log(
+                $user,
+                'loan_return',
+                'Pengembalian Aset',
+                "Peminjam {$user->name} mengembalikan aset {$asset->nama_asset} ({$asset->kode_asset}) dengan kondisi: {$validated['kondisi_sesudah']}."
+            );
         });
 
         return redirect()->route('loans.history')->with('success', 'Pengembalian berhasil dicatat.');

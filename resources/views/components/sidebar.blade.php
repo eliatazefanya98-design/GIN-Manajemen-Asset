@@ -177,7 +177,7 @@
         ========================================== --}}
         @if(auth()->user()->isAdmin())
             @php
-                $isSettingsActive = request()->routeIs('settings.*', 'users.*');
+                $isSettingsActive = request()->routeIs('settings.*', 'users.*', 'activity-logs.*');
             @endphp
             <div class="menu-group {{ $isSettingsActive ? 'open' : '' }}" id="group-pengaturan">
                 <button type="button" class="menu-group-header" aria-expanded="{{ $isSettingsActive ? 'true' : 'false' }}">
@@ -194,6 +194,11 @@
                        class="menu-item submenu-item {{ request()->routeIs('users.*') ? 'active' : '' }}">
                         <i class="bi bi-people"></i>
                         <span>Manajemen Role</span>
+                    </a>
+                    <a href="{{ route('activity-logs.index') }}"
+                       class="menu-item submenu-item {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}">
+                        <i class="bi bi-clock-history"></i>
+                        <span>Riwayat Aktivitas</span>
                     </a>
                 </div>
             </div>

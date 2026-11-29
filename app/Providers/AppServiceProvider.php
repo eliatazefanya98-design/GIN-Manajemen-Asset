@@ -80,7 +80,12 @@ class AppServiceProvider extends ServiceProvider
             $notificationData = ['unread_count' => 0, 'items' => []];
 
             if (\Illuminate\Support\Facades\Auth::check()) {
-                $notificationData = app(\App\Services\NotificationService::class)->getNotifications(\Illuminate\Support\Facades\Auth::user());
+                $user = \Illuminate\Support\Facades\Auth::user();
+                if ($user->isAdmin()) {
+                    $notificationData = \App\Services\UserActivityService::getAdminNotificationData(8);
+                } else {
+                    $notificationData = app(\App\Services\NotificationService::class)->getNotifications($user);
+                }
             }
 
             $view->with('systemNotifications', $notificationData);

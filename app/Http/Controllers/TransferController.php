@@ -6,6 +6,7 @@ use App\Models\Asset;
 use App\Models\AssetHistory;
 use App\Models\Location;
 use App\Models\Transfer;
+use App\Services\UserActivityService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,10 +29,16 @@ class TransferController extends Controller
 
     public function create(): View
     {
-        return view('transfers.create', [
-            'assets' => Asset::with('location')->orderBy('kode_asset')->get(),
-            'locations' => Location::query()->orderBy('name')->get(),
-        ]);
+        $assets = Asset::with('location')
+            ->whereRaw('LOWER(status) = ?', ['aktif'])
+            ->whereNotNull('location_id')
+            ->whereDoesntHave('transfers', fn (Builder $query) => $query->where('status', 'menunggu'))
+            ->orderBy('nama_asset')
+            ->get();
+
+        $locations = Location::orderBy('nama')->get();
+
+        return view('transfers.create', compact('assets', 'locations'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -45,7 +52,7 @@ class TransferController extends Controller
         $transfer = DB::transaction(function () use ($validated): Transfer {
             $asset = Asset::query()->lockForUpdate()->findOrFail($validated['asset_id']);
 
-            if (! in_array(strtolower($asset->status), ['aktif', 'active', 'digunakan'], true)) {
+            if (strtolower($asset->status) !== 'aktif' || ! $asset->location_id) {
                 throw ValidationException::withMessages([
                     'asset_id' => 'Aset harus berstatus aktif dan tidak sedang digunakan untuk proses lain.',
                 ]);
@@ -78,6 +85,21 @@ class TransferController extends Controller
                 'deskripsi' => 'Pengajuan transfer lokasi menunggu persetujuan.',
                 'tanggal' => now(),
             ]);
+
+            // Catat aktivitas pengguna untuk notifikasi Admin
+            $user = Auth::user();
+            $roleLabel = match ($user?->role) {
+                'staff' => 'Petugas',
+                'pimpinan' => 'Pimpinan',
+                'peminjam' => 'Peminjam',
+                default => ucfirst($user?->role ?? 'User'),
+            };
+            UserActivityService::log(
+                $user,
+                'create',
+                'Pengajuan Mutasi Aset',
+                "{$roleLabel} {$user->name} mengajukan mutasi aset {$asset->nama_asset} ({$asset->kode_asset}). Alasan: {$validated['reason']}."
+            );
 
             return $transfer;
         });
@@ -140,6 +162,21 @@ class TransferController extends Controller
                 'deskripsi' => 'Aset dipindahkan ke lokasi ' . ($lockedTransfer->targetLocation?->name ?? $lockedTransfer->targetLocation?->nama ?? $lockedTransfer->target_location_id) . '.',
                 'tanggal' => now(),
             ]);
+
+            // Catat aktivitas pengguna untuk notifikasi Admin
+            $user = Auth::user();
+            $roleLabel = match ($user?->role) {
+                'staff' => 'Petugas',
+                'pimpinan' => 'Pimpinan',
+                'peminjam' => 'Peminjam',
+                default => ucfirst($user?->role ?? 'User'),
+            };
+            UserActivityService::log(
+                $user,
+                'approval',
+                'Persetujuan Mutasi Aset',
+                "{$roleLabel} {$user->name} menyetujui pengajuan mutasi aset {$asset->nama_asset} ({$asset->kode_asset})."
+            );
         });
 
         return redirect()->route('approvals.index')->with('success', 'Pengajuan transfer disetujui.');
@@ -164,6 +201,23 @@ class TransferController extends Controller
                 'decision_note' => $validated['decision_note'],
                 'decided_at' => now(),
             ]);
+
+            // Catat aktivitas pengguna untuk notifikasi Admin
+            $user = Auth::user();
+            $roleLabel = match ($user?->role) {
+                'staff' => 'Petugas',
+                'pimpinan' => 'Pimpinan',
+                'peminjam' => 'Peminjam',
+                default => ucfirst($user?->role ?? 'User'),
+            };
+            $assetName = $lockedTransfer->asset?->nama_asset ?? 'Aset';
+            $assetCode = $lockedTransfer->asset?->kode_asset ?? '';
+            UserActivityService::log(
+                $user,
+                'rejection',
+                'Penolakan Mutasi Aset',
+                "{$roleLabel} {$user->name} menolak pengajuan mutasi aset {$assetName} ({$assetCode}). Alasan: {$validated['decision_note']}."
+            );
         });
 
         return redirect()->route('approvals.index')->with('success', 'Pengajuan transfer ditolak.');

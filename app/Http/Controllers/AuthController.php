@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\UserActivityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -38,21 +39,25 @@ class AuthController extends Controller
                 Auth::login($user, $request->boolean('remember'));
                 $request->session()->regenerate();
 
-                if (! Auth::user()->hasVerifiedEmail()) {
-                return redirect()->route('verification.notice');
-            }
+                $this->logUserLogin($user);
 
-            return redirect(Auth::user()->homeUrl());
+                if (! Auth::user()->hasVerifiedEmail()) {
+                    return redirect()->route('verification.notice');
+                }
+
+                return redirect(Auth::user()->homeUrl());
             }
 
             if (Auth::attempt($credentials, $request->boolean('remember'))) {
                 $request->session()->regenerate();
 
-                if (! Auth::user()->hasVerifiedEmail()) {
-                return redirect()->route('verification.notice');
-            }
+                $this->logUserLogin(Auth::user());
 
-            return redirect(Auth::user()->homeUrl());
+                if (! Auth::user()->hasVerifiedEmail()) {
+                    return redirect()->route('verification.notice');
+                }
+
+                return redirect(Auth::user()->homeUrl());
             }
         }
 
@@ -90,6 +95,13 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
+        UserActivityService::log(
+            $user,
+            'create',
+            'Pendaftaran Akun',
+            "Peminjam {$user->name} berhasil mendaftarkan akun baru."
+        );
+
         event(new \Illuminate\Auth\Events\Registered($user));
 
         return redirect()->route('verification.notice');
@@ -97,6 +109,23 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $user = Auth::user();
+        if ($user && $user->role !== 'admin') {
+            $roleLabel = match ($user->role) {
+                'staff' => 'Petugas',
+                'pimpinan' => 'Pimpinan',
+                'peminjam' => 'Peminjam',
+                default => ucfirst($user->role),
+            };
+
+            UserActivityService::log(
+                $user,
+                'logout',
+                'Logout',
+                "{$user->name} ({$roleLabel}) melakukan logout dari sistem."
+            );
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -104,13 +133,24 @@ class AuthController extends Controller
         return redirect()->route('login');
     }
 
-    private function homeUrl(User $user): string
+    private function logUserLogin(?User $user): void
     {
-        return match ($user->role) {
-            'admin' => route('dashboard'),
-            'staff' => route('assets.index'),
-            'peminjam' => route('loans.index'),
-            default => route('dashboard'),
+        if (!$user || $user->role === 'admin') {
+            return;
+        }
+
+        $roleLabel = match ($user->role) {
+            'staff' => 'Petugas',
+            'pimpinan' => 'Pimpinan',
+            'peminjam' => 'Peminjam',
+            default => ucfirst($user->role),
         };
+
+        UserActivityService::log(
+            $user,
+            'login',
+            'Login Berhasil',
+            "{$user->name} ({$roleLabel}) berhasil login ke sistem."
+        );
     }
 }

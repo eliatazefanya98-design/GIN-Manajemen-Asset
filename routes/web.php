@@ -18,6 +18,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\EmailVerificationController;
+use App\Http\Controllers\UserActivityController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -57,6 +58,12 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::put('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.role.update');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/settings/reset', [SettingsController::class, 'reset'])->name('settings.reset');
+
+    // Riwayat Aktivitas Pengguna & Notifikasi Admin
+    Route::get('/activity-logs', [UserActivityController::class, 'index'])->name('activity-logs.index');
+    Route::patch('/activity-logs/{activity}/read', [UserActivityController::class, 'markRead'])->name('activity-logs.read');
+    Route::post('/activity-logs/mark-all-read', [UserActivityController::class, 'markAllRead'])->name('activity-logs.mark-all-read');
+    Route::get('/activity-logs/api/notifications', [UserActivityController::class, 'apiNotifications'])->name('activity-logs.api');
 
     Route::resource('categories', CategoryController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
     Route::resource('locations', LocationController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
