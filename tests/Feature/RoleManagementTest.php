@@ -57,6 +57,21 @@ class RoleManagementTest extends TestCase
         ])->assertRedirect(route('assets.index'));
     }
 
+    public function test_authenticated_users_are_redirected_to_their_home_when_visiting_root(): void
+    {
+        $borrower = User::factory()->create(['role' => 'peminjam']);
+        $this->actingAs($borrower)->get('/')->assertRedirect(route('loans.index'));
+
+        $staff = User::factory()->create(['role' => 'staff']);
+        $this->actingAs($staff)->get('/')->assertRedirect(route('assets.index'));
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get('/')->assertRedirect(route('dashboard'));
+
+        $leader = User::factory()->create(['role' => 'pimpinan']);
+        $this->actingAs($leader)->get('/')->assertRedirect(route('dashboard'));
+    }
+
     public function test_non_admin_cannot_manage_user_roles(): void
     {
         $staff = User::factory()->create(['role' => 'staff']);

@@ -105,8 +105,13 @@ Route::middleware(['auth', 'verified', 'role:admin,staff,pimpinan'])->group(func
     Route::resource('asset-histories', AssetHistoryController::class)->only(['index', 'show']);
 });
 
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/', function () {
+        return redirect(auth()->user()->homeUrl());
+    })->name('dashboard.index');
+});
+
 Route::middleware(['auth', 'verified', 'role:admin,pimpinan'])->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard.index');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/approvals', [TransferController::class, 'approvalIndex'])->name('approvals.index');
     Route::get('/approvals/{transfer}', [TransferController::class, 'approvalShow'])->name('approvals.show');
