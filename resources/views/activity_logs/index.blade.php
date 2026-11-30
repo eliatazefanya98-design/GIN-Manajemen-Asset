@@ -254,7 +254,7 @@
                         Menampilkan {{ $activities->firstItem() }} - {{ $activities->lastItem() }} dari {{ $activities->total() }} aktivitas
                     </small>
                     <div>
-                        {{ $activities->links() }}
+                        {{ $activities->links('pagination::bootstrap-5') }}
                     </div>
                 </div>
             </div>
