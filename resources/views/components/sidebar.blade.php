@@ -151,7 +151,7 @@
         @endif
 
         {{-- ==========================================
-            AI & PREDIKSI (COLLAPSIBLE SUBMENU)
+            LAYANAN AI (COLLAPSIBLE SUBMENU)
         ========================================== --}}
         @if(in_array(auth()->user()->role, ['admin', 'staff', 'pimpinan'], true))
             @php
@@ -159,7 +159,7 @@
             @endphp
             <div class="menu-group {{ $isAiActive ? 'open' : '' }}" id="group-ai">
                 <button type="button" class="menu-group-header" aria-expanded="{{ $isAiActive ? 'true' : 'false' }}">
-                    <span class="group-title">AI & PREDIKSI</span>
+                    <span class="group-title">LAYANAN AI</span>
                     <i class="bi bi-chevron-down group-chevron"></i>
                 </button>
                 <div class="submenu-list">
