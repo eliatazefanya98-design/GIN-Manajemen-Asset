@@ -33,6 +33,19 @@
     <div class="auth-switch">Belum memiliki hak akses? <a href="{{ route('register') }}">Daftar akun baru</a></div>
 </section>
 <script>
+document.querySelector('.auth-form')?.addEventListener('submit', function() {
+    const btn = this.querySelector('button[type="submit"]');
+    if (btn && !btn.dataset.submitted) {
+        btn.dataset.submitted = 'true';
+        setTimeout(() => {
+            btn.disabled = true;
+            btn.innerHTML = 'Memproses Masuk...';
+            btn.style.opacity = '0.7';
+            btn.style.cursor = 'not-allowed';
+        }, 10);
+    }
+});
+
 document.querySelectorAll('.password-toggle').forEach((button) => button.addEventListener('click', () => {
     const input = document.getElementById(button.dataset.target);
     input.type = input.type === 'password' ? 'text' : 'password';

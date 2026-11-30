@@ -31,4 +31,18 @@
 
     <div class="auth-switch">Sudah punya akun? <a href="{{ route('login') }}">Masuk di sini</a></div>
 </section>
+<script>
+document.querySelector('.auth-form')?.addEventListener('submit', function() {
+    const btn = this.querySelector('button[type="submit"]');
+    if (btn && !btn.dataset.submitted) {
+        btn.dataset.submitted = 'true';
+        setTimeout(() => {
+            btn.disabled = true;
+            btn.innerHTML = 'Memproses Pendaftaran...';
+            btn.style.opacity = '0.7';
+            btn.style.cursor = 'not-allowed';
+        }, 10);
+    }
+});
+</script>
 @endsection
